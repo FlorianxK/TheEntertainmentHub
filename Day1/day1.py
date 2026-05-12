@@ -1,3 +1,4 @@
+from itertools import combinations,permutations
 from typing import *
 
 def dayOne():
@@ -103,7 +104,85 @@ def dayOne2():
     return res
 
 def dayOne3():
-    pass
+    pins = set()
+
+    with open("Day1/1_3.txt") as file:
+        parts = file.read().split("\n\n")
+
+    lEdge,rEdge = 0,0
+    i = 0
+    for line in parts[0].splitlines():
+        for j in range(len(line)):
+            if rEdge == 0:
+                rEdge = len(line)-1
+            if line[j] == '*':
+                pins.add( (i,j) )
+        i += 1
+
+    height = i
+    moves_list = parts[1].splitlines()
+    num_tokens = len(moves_list)
+    num_slots = rEdge//2+1
+
+    cache = {}
+    for slot in range(1,num_slots+1):
+        start_j = 2*(slot-1)
+
+        for moves in moves_list:
+            pi = -1
+            pj = start_j
+            move_len = len(moves)
+            move_index = 0
+
+            while pi < height:
+                pos = (pi,pj)
+                if pos not in pins:
+                    pi += 1
+                    continue
+
+                d = moves[move_index]
+                move_index += 1
+
+                if move_index == move_len:
+                    move_index = 0
+
+                if d == 'L':
+                    if pj == lEdge:
+                        pj += 1
+                    else:
+                        pj -= 1
+                else:
+                    if pj == rEdge:
+                        pj -= 1
+                    else:
+                        pj += 1
+
+            cache[ (slot,moves) ] = pj//2+1
+
+    min_score = float('inf')
+    max_score = float('-inf')
+    token_indices = range(num_tokens)
+
+    for slot_combo in combinations( range(1,num_slots+1),num_tokens ):
+
+        for perm in permutations(token_indices):
+            total_score = 0
+            for token_idx,slot_idx in enumerate(perm):
+                slot = slot_combo[slot_idx]
+                moves = moves_list[token_idx]
+                final_slot = cache[ (slot,moves) ]
+                score = (final_slot*2)-slot
+
+                if score > 0:
+                    total_score += score
+
+            if total_score < min_score:
+                min_score = total_score
+
+            if total_score > max_score:
+                max_score = total_score
+
+    return f"{min_score} {max_score}"
 
 def main():
     print("Hallo")
