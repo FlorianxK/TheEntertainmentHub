@@ -81,92 +81,87 @@ def dayThree2():
     return ','.join([str(x) for x in order])
 
 def dayThree3():
-    def roll(faces,roll_number,cache):
-        seed = cache[0][0]
-        pulse = cache[roll_number-1][0]
-        lastIndex = cache[roll_number-1][1]
+    def roll_next(seed,pulse,last_index,roll_number):
         spin = roll_number*pulse
-        index = (spin+lastIndex)%len(faces)
-        result = faces[index]
+        index = (spin+last_index)%9
+        result = index + 1
 
-        pulse = pulse+spin
-        pulse = pulse%seed
-        pulse = pulse+1+roll_number+seed
-        cache[roll_number] = (pulse,index)
+        pulse = (pulse+spin)%seed
+        pulse += 1+roll_number+seed
 
-        return result
+        return result,pulse,index
 
-    dices = []
-    #read
-    with open("Day3/3.txt") as file:
+    with open("Day3/3_3.txt") as file:
         parts = file.read().split("\n\n")
 
+    dice_seeds = []
+
     for line in parts[0].splitlines():
-        a,b,c = line.strip().split()
-        id = int(a[:-1])
-        faces = [int(x) for x in b.split('=')[1][1:-1].split(',')]
-        seed = int(c.split('=')[1])
-        q = deque([])
-        seen = set()
-        dices.append( [id,faces,{0:(seed,0)},q.copy(),seen.copy()] )
+        seed = int(line.split("seed=")[1])
+        dice_seeds.append(seed)
 
-    arr = []
-    for line in parts[1].splitlines():
-        arr.append([int(x) for x in line])
-    m,n = len(arr),len(arr[0])
+    grid = [ [int(c) for c in line] for line in parts[1].splitlines() ]
 
-    maxRes = 0
-    roll_number = 0
-    while True:
-        oneAlive = False
-        roll_number += 1
-        if roll_number == 1:
-            # add starts
-            for id,faces,cache,q,seen in dices:
-                res = roll(faces,roll_number,cache)
-                for i in range(m):
-                    for j in range(n):
-                        if arr[i][j] == res:
-                            q.append( (i,j) )
-                            seen.add( (i,j) )
-                            oneAlive = True
-        else:
-            # all q empty = return currMax
-            for k,[id,faces,cache,q,seen] in enumerate(dices):
-                res = roll(faces,roll_number,cache)
-                newQ = deque([])
-                while q:
-                    i,j = q.popleft()
-                    for di,dj in [(-1,0),(1,0),(0,-1),(0,1)]:
-                        ni,nj = i+di,j+dj
-                        if 0<=ni<m and 0<=nj<n and arr[ni][nj] == res:
-                            seen.add( (ni,nj) )
-                            newQ.append( (ni,nj) )
-                            oneAlive = True
-                        #stay still
-                        if arr[i][j] == res:
-                            newQ.append( (i,j) )
-                            oneAlive = True
+    m,n = len(grid),len(grid[0])
 
-                if newQ:
-                    dices[k][3] = newQ
-                else:
-                    maxRes = max(maxRes,len(seen))
-        if not oneAlive:
-            for i,j in seen:
-                arr[i][j] = 0
-            for a in arr:
-                print(a)
+    positions = [[] for _ in range(10)]
 
-            break
+    for i in range(m):
+        for j in range(n):
+            positions[grid[i][j]].append( (i,j) )
 
-    return maxRes
+    total_seen = set()
 
+    for seed in dice_seeds:
+        pulse = seed
+        last_index = 0
+        roll_number = 0
+        reachable = [[False]*n for _ in range(m)]
+        seen = [[False]*n for _ in range(m)]
+        alive = True
+        while alive:
+            roll_number += 1
+            value,pulse,last_index = roll_next(seed,pulse,last_index,roll_number)
+            new_reachable = [[False]*n for _ in range(m)]
+
+            if roll_number == 1:
+                for i,j in positions[value]:
+                    new_reachable[i][j] = True
+                    seen[i][j] = True
+                    total_seen.add( (i,j) )
+            else:
+                for i,j in positions[value]:
+                    ok = False
+                    # stay
+                    if reachable[i][j]:
+                        ok = True
+
+                    # neighbors
+                    elif i > 0 and reachable[i-1][j]:
+                        ok = True
+                    elif i < m-1 and reachable[i+1][j]:
+                        ok = True
+                    elif j > 0 and reachable[i][j-1]:
+                        ok = True
+                    elif j < n-1 and reachable[i][j+1]:
+                        ok = True
+                    
+                    if ok:
+                        new_reachable[i][j] = True
+
+                        if not seen[i][j]:
+                            seen[i][j] = True
+                            total_seen.add( (i,j) )
+
+            reachable = new_reachable
+            alive = any(True in row for row in reachable)
+
+    return len(total_seen)
 
 def main():
     print("Hallo")
-    #print(dayThree(), "ist die Lösung von Teil 1")
-    #print(dayThree2(), "ist die Lösung von Teil 2")
+    print(dayThree(), "ist die Lösung von Teil 1")
+    print(dayThree2(), "ist die Lösung von Teil 2")
     print(dayThree3(), "ist die Lösung von Teil 3")
 
 if __name__=="__main__":
